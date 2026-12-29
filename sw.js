@@ -1,4 +1,4 @@
-const C='hazain-v1',FILES=['./','index.html','manifest.json','icon.png'];
+const C='hazain-v2',FILES=['./','index.html','manifest.json','icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES))));
 self.addEventListener('fetch',e=>{
   const r=e.request;
