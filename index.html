@@ -21,7 +21,7 @@ nav button{flex:1;border:0}nav button.on{background:var(--main);color:#fff}
 .row{display:flex;gap:8px;margin-bottom:8px;align-items:center}.grow{flex:1}
 .card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:10px 0 4px}
-.total{font-size:2.2rem;font-weight:800}small{color:var(--mute)}.hero{background:linear-gradient(135deg,#6d3df5,#3b82f6);color:#fff}.hero small,.hero .bars div{color:#fff}.meter{height:8px;border-radius:8px;margin-top:6px}a{color:var(--main)}.low{border-left:5px solid var(--bad)}
+.total{font-size:2.2rem;font-weight:800}small{color:var(--mute)}.hero{background:linear-gradient(135deg,#6d3df5,#3b82f6);color:#fff}.hero small,.hero .bars div{color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.grid .card{margin:0}.pie{width:130px;height:130px;border-radius:50%;flex:none}summary{cursor:pointer;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.8rem}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.scroll{overflow-x:auto;max-height:60vh}@media print{header,nav,#toast,#view>:not(details[open]),details button{display:none!important}body{background:#fff;color:#000}.scroll{max-height:none;overflow:visible}}.meter{height:8px;border-radius:8px;margin-top:6px}a{color:var(--main)}.low{border-left:5px solid var(--bad)}
 .bars{display:flex;align-items:flex-end;gap:4px;height:130px}.bars div{flex:1;text-align:center;font-size:.6rem;color:var(--mute)}
 .bars i{display:block;background:linear-gradient(#ffb02e,#e8468c);border-radius:4px 4px 0 0;animation:grow .5s;transform-origin:bottom}
 @keyframes grow{from{transform:scaleY(0)}}
@@ -45,6 +45,8 @@ Toll:[D,C,K,['loc','Lokasi tol','Tol Kempas|Tol PLUS|Tol LPT|Tol ELITE|Tol LITRA
 Parking:[D,C,K,['type','Jenis parking'],['place','Tempat'],N],
 FIRTS:[D,C,K,['type','Jenis','Insurance|Road Tax|Fine Municipal Council|Police Fine|JPJ Fine|Commercial Fine|Summons'],['via','Bayar melalui','Cash|Apps|Coupon|QR Pay|Card'],N],
 Accessories:[D,C,K,['cat','Kategori','Interior|Exterior|Odor|Electronic|Gadget|Safety|Security|Organizers & Storage|Car Care Tools'],['name','Nama aksesori'],['market','Marketplace','Shopee|TikTok|Lazada|FB|Physical Market'],N]};
+const DI={Fuel:7,Services:3,Cleaning:2,Toll:3,Parking:3,FIRTS:3,Accessories:4},COLS=['#6d3df5','#e8468c','#ff7a59','#0ea5a0','#3b82f6','#d99a00'];
+let open_='';
 const CATS='Dry Groceries|Fresh & Frozen Foods|Toiletries|Laundry Care|Household';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -58,7 +60,7 @@ function push(op){op.id=uid();S.q.push(op);if(!save()){S.q.pop();return false}to
 function view(){
  let rec=[...S.data.records],st=S.data.stock.map(x=>({...x}));
  for(const o of S.q){
-  if(o.t==='rec')rec.push([o.mod,o.row[0],o.row[1],+o.row[o.mod==='Cleaning'?3:o.mod==='Fuel'||o.mod==='Services'?4:2]||0,'']);
+  if(o.t==='rec')rec.push([o.mod,o.row[0],o.row[1],+o.row[o.mod==='Cleaning'?3:o.mod==='Fuel'||o.mod==='Services'?4:2]||0,'',o.row[DI[o.mod]]||'',o.mod==='Fuel'?+o.row[2]||0:0]);
   const i=st.findIndex(x=>x.id===o.item);
   if(o.t==='qty'&&i>=0)st[i].qty=Math.max(0,st[i].qty+o.d);
   if(o.t==='del'&&i>=0)st.splice(i,1);
@@ -104,7 +106,7 @@ function render(){
   <div class="row"><select onchange="car=this.value;render()">${opt('','Semua kenderaan',car)}${cars.map(c=>opt(c,c,car)).join('')}</select></div>
   <div class="card hero"><small>Jumlah belanja ${esc(car||'semua kenderaan')}</small><div class="total">RM ${sum(list).toFixed(2)}</div><div class="bars">${sums.map((s,i)=>`<div><i style="height:${s/max*105}px"></i>${names[i]}</div>`).join('')}</div></div>
   <div class="card"><b>Pecahan kenderaan</b>${cars.map(c=>{const t=sum(period.filter(r=>r[2]===c));return t?`<div style="margin-top:10px"><div class="row" style="margin:0"><span class="grow">${esc(c)}</span><b>RM ${t.toFixed(2)}</b></div><div class="meter" style="width:${t/all*100}%;background:${col(c)}"></div></div>`:''}).join('')}<div class="row" style="margin:12px 0 0"><span class="grow">Semua</span><b>RM ${all.toFixed(2)}</b></div></div>
-  ${list.slice(0,30).map(r=>`<div class="card row" style="border-left:5px solid ${col(r[2])}"><div class="grow">${esc(r[0])}<br><small>${esc(r[1])}, ${esc(r[2])}</small> ${/^https:/.test(r[4])?`<a href="${esc(r[4])}" target="_blank">Resit</a>`:''}</div><b>RM ${r[3].toFixed(2)}</b></div>`).join('')||'<p>Tiada rekod untuk tempoh ini.</p>'}`
+  ${dash(list)}`
  }
  if(tab==='add')h=`<select onchange="mod=this.value;render()">${Object.keys(F).map(m=>`<option ${m===mod?'selected':''}>${m}</option>`).join('')}</select><form onsubmit="addRec(event)">${F[mod].map(f=>input(f,f[0]==='tankBar'?'7':'')).join('')}<label>Gambar resit (pilihan)<input type="file" name="img" accept="image/*"></label><p><button class="primary">Simpan rekod</button></p></form>`;
  if(tab==='stock'){
@@ -116,6 +118,29 @@ function render(){
  $('nav').innerHTML=[['home','Ringkasan'],['add','Catat'],['stock','Stok'],['set','Tetapan']].map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';edit=null;render()">${l}</button>`).join('');
  status()
 }
+function dash(list){
+ const fuel=list.filter(r=>r[0]==='Fuel'),odo={},brand={},mon={};
+ for(const r of fuel){
+  if(r[6]>0)(odo[r[2]]=odo[r[2]]||[]).push(r[6]);
+  const b=r[5]||'Lain-lain';brand[b]=(brand[b]||0)+1;
+  const k=r[1].slice(0,7);mon[k]=(mon[k]||0)+r[3];
+ }
+ const km=Object.values(odo).reduce((t,a)=>t+Math.max(...a)-Math.min(...a),0),total=a=>a.reduce((t,r)=>t+r[3],0);
+ const box=(l,v)=>`<div class="card"><small>${l}</small><br><b>${v}</b></div>`;
+ let at=0;const slices=Object.values(brand).map((n,i)=>{const s=at;at+=n/fuel.length*100;return`${COLS[i%6]} ${s}% ${at}%`});
+ const keys=Object.keys(mon).sort(),max=Math.max(1,...Object.values(mon));
+ return`<div class="grid">${box('Jarak (km)',km.toLocaleString())}${box('Isi minyak',fuel.length+' kali')}${Object.keys(F).map(m=>box(m,'RM '+total(list.filter(r=>r[0]===m)).toFixed(2))).join('')}</div>
+ <div class="card"><b>Minyak ikut bulan (RM)</b><div style="overflow-x:auto"><div class="bars" style="margin-top:8px">${keys.map(k=>`<div style="min-width:36px">${Math.round(mon[k])}<i style="height:${mon[k]/max*90}px"></i>${k.slice(5)}/${k.slice(2,4)}</div>`).join('')||'Tiada data'}</div></div></div>
+ <div class="card"><b>Jenama stesen minyak</b><div class="row" style="margin-top:8px">${fuel.length?`<div class="pie" style="background:conic-gradient(${slices})"></div>`:''}<div class="grow">${Object.entries(brand).map(([b,n],i)=>`<div style="color:${COLS[i%6]}">● <span style="color:var(--ink)">${esc(b)}: ${n}</span></div>`).join('')}</div></div></div>
+ ${Object.keys(F).map(m=>{const a=list.filter(r=>r[0]===m);return a.length?`<details class="card" ${open_===m?'open':''} ontoggle="if(this.open)open_='${m}'"><summary>${m} (${a.length}) · RM ${total(a).toFixed(2)}</summary><div class="row" style="margin-top:8px"><button onclick="csv('${m}')">Muat turun CSV</button><button onclick="pdf(this)">Cetak / PDF</button></div><div class="scroll"><table><tr><th>Tarikh</th><th>Kereta</th><th>Butiran</th><th>RM</th></tr>${a.map(r=>`<tr><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[5])} ${/^https:/.test(r[4])?`<a href="${esc(r[4])}" target="_blank">Resit</a>`:''}</td><td>${r[3].toFixed(2)}</td></tr>`).join('')}</table></div></details>`:''}).join('')||'<p>Tiada rekod untuk tempoh ini.</p>'}`
+}
+function csv(m){
+ const a=view().rec.filter(r=>r[0]===m&&r[1].startsWith(year)&&(!month||r[1].slice(5,7)===month)&&(!car||r[2]===car)).sort((a,b)=>b[1].localeCompare(a[1]));
+ const cell=v=>'"'+String(v??'').replace(/^([=+\-@])/,"'$1").replace(/"/g,'""')+'"';
+ const text='\ufeff'+[['Tarikh','Kereta','Butiran','RM'],...a.map(r=>[r[1],r[2],r[5],r[3]])].map(r=>r.map(cell).join(',')).join('\r\n');
+ const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));l.download=`Hazain_${m}_${year}${month?'-'+month:''}.csv`;document.body.append(l);l.click();l.remove()
+}
+function pdf(b){const d=b.closest('details');document.querySelectorAll('#view details').forEach(x=>x.open=x===d);print()}
 function stockList(){
  const a=view().st.filter(x=>(!cat||x.kat===cat)&&(!need||(x.qty<=x.min)===(need==='1'))&&x.nama.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>(b.qty<=b.min)-(a.qty<=a.min)||a.nama.localeCompare(b.nama));
  return`<small>${a.length} barang</small>`+a.map(x=>`<div class="card row ${x.qty<=x.min?'low':''}"><div class="grow" onclick="edit='${esc(x.id)}';render()">${esc(x.nama)}<br><small>Min ${x.min} ${esc(x.unit)}, tekan untuk ubah</small></div><button onclick="push({t:'qty',item:'${esc(x.id)}',d:-1})">−</button><b>${x.qty}</b><button onclick="push({t:'qty',item:'${esc(x.id)}',d:1})">+</button></div>`).join('')
