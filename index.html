@@ -66,7 +66,8 @@ function view(){
   if(o.t==='del'&&i>=0)st.splice(i,1);
   if(o.t==='put'){const v={id:o.item,...o.v};i>=0?st[i]=v:st.push(v)}
  }
- return{rec,st}
+ const cars=[...new Set([...S.data.cars,...S.q.filter(o=>o.t==='car').map(o=>o.row[0])])];
+ return{rec,st,cars}
 }
 async function sync(){
  if(busy)return;
@@ -89,9 +90,9 @@ async function sync(){
 function status(){$('syncBtn').innerHTML=busy?'<span class="spin"></span> Loading...':!navigator.onLine?'Offline ('+S.q.length+')':S.q.length?'Sync ('+S.q.length+')':'Sync ✓'}
 function input([k,l,t],v=''){
  let h;
- if(t==='car')h=`<select name="${k}" required><option value="">Pilih kereta</option>${S.data.cars.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`;
+ if(t==='car')h=`<select name="${k}" required><option value="">Pilih kereta</option>${view().cars.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`;
  else if(t&&t.includes('|'))h=`<select name="${k}">${t.split('|').map(o=>`<option ${o==v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
- else h=`<input name="${k}" type="${t||'text'}" value="${esc(t==='date'?today():v)}" ${t==='number'?'step="any" min="0" inputmode="decimal"':''} ${k==='cost'||t==='date'?'required':''}>`;
+ else h=`<input name="${k}" type="${t||'text'}" value="${esc(t==='date'?today():v)}" ${t==='number'?'step="any" min="0" inputmode="decimal"':''} ${mod==='Fuel'&&tab==='add'&&(k==='cost'||k==='quantity')?`placeholder="${k==='cost'?'63.52':'30.103'}"`:''} ${k==='cost'||t==='date'?'required':''}>`;
  return`<label>${l}${h}</label>`
 }
 function render(){
@@ -108,14 +109,14 @@ function render(){
   <div class="card"><b>Pecahan kenderaan</b>${cars.map(c=>{const t=sum(period.filter(r=>r[2]===c));return t?`<div style="margin-top:10px"><div class="row" style="margin:0"><span class="grow">${esc(c)}</span><b>RM ${t.toFixed(2)}</b></div><div class="meter" style="width:${t/all*100}%;background:${col(c)}"></div></div>`:''}).join('')}<div class="row" style="margin:12px 0 0"><span class="grow">Semua</span><b>RM ${all.toFixed(2)}</b></div></div>
   ${dash(list)}`
  }
- if(tab==='add')h=`<select onchange="mod=this.value;render()">${Object.keys(F).map(m=>`<option ${m===mod?'selected':''}>${m}</option>`).join('')}</select><form onsubmit="addRec(event)">${F[mod].map(f=>input(f,f[0]==='tankBar'?'7':'')).join('')}<label>Gambar resit (pilihan)<input type="file" name="img" accept="image/*"></label><p><button class="primary">Simpan rekod</button></p></form>`;
+ if(tab==='add')h=`<select onchange="mod=this.value;render()">${Object.keys(F).map(m=>`<option ${m===mod?'selected':''}>${m}</option>`).join('')}</select><form onsubmit="addRec(event)">${F[mod].map(f=>input(f,f[0]==='tankBar'?'2':'')).join('')}<label>Gambar resit (pilihan)<input type="file" name="img" accept="image/*"></label><p><button class="primary">Simpan rekod</button></p></form>`;
  if(tab==='stock'){
   if(edit){const x=st.find(i=>i.id===edit)||{};h=`<form onsubmit="putItem(event)">${input(['nama','Nama barang'],x.nama)}${input(['kat','Kategori',CATS],x.kat)}${input(['qty','Stok semasa','number'],x.qty??1)}${input(['min','Stok minimum','number'],x.min??2)}${input(['unit','Unit'],x.unit||'Pek')}<p><button class="primary">Simpan barang</button></p></form><div class="row"><button class="grow" onclick="edit=null;render()">Batal</button>${x.id?'<button onclick="delItem()" id="del">Padam</button>':''}</div>`}
   else h=`<div class="row"><button class="primary" onclick="edit='new';render()">Tambah barang</button><button onclick="share()">Kongsi senarai beli</button></div><div class="row"><input type="search" placeholder="Cari barang" value="${esc(q)}" oninput="q=this.value;$('list').innerHTML=stockList()"></div><div class="row"><select onchange="cat=this.value;render()"><option value="">Semua kategori</option>${CATS.split('|').map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select><select onchange="need=this.value;render()">${[['','Semua status'],['1','Perlu beli'],['0','Cukup']].map(([v,l])=>`<option value="${v}" ${v===need?'selected':''}>${l}</option>`).join('')}</select></div><div id="list">${stockList()}</div>`
  }
- if(tab==='set')h=`<form onsubmit="setup(event)">${input(['url','URL API (Apps Script)','url'],S.url)}${input(['key','Kata kunci','password'],S.key)}<p><button class="primary">Simpan dan sync</button></p></form><small>${S.q.length} perubahan menunggu sync.</small>`;
+ if(tab==='set')h=`<form onsubmit="setup(event)">${input(['url','URL API (Apps Script)','url'],S.url)}${input(['key','Kata kunci','password'],S.key)}<p><button class="primary">Simpan dan sync</button></p></form><small>${S.q.length} perubahan menunggu sync.</small><div class="card" style="margin-top:14px"><b>Kenderaan</b><br><small>${view().cars.map(esc).join(', ')||'Belum ada'}</small><form onsubmit="addCar(event)">${input(['nama','Nama kenderaan (cth: Myvi)'])}${input(['brand','Jenama'])}${input(['tahun','Tahun','number'])}${input(['status','Status','On Loan|Fully Settled|Borrow|Rental'])}${input(['owner','Pemilik','Mr Haza|Miss Ain|Bro Haziq|Others|Company'])}<p><button class="primary">Tambah kenderaan</button></p></form></div>`;
  $('view').innerHTML=h;
- $('nav').innerHTML=[['home','Ringkasan'],['add','Catat'],['stock','Stok'],['set','Tetapan']].map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';edit=null;render()">${l}</button>`).join('');
+ $('nav').innerHTML=[['home','Papar'],['add','Catat'],['stock','Stok'],['set','Tetapan']].map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';edit=null;render()">${l}</button>`).join('');
  status()
 }
 function dash(list){
@@ -153,6 +154,12 @@ async function addRec(e){
  try{if(v.img.size)img=await shrink(v.img)}catch(x){btn.disabled=false;btn.textContent='Simpan rekod';return toast('Gambar tidak dapat dibaca')}
  const old=tab;tab='home';year=v.date.slice(0,4);month='';car='';
  if(!push({t:'rec',mod,row:F[mod].map(f=>v[f[0]]),img})){tab=old;btn.disabled=false;btn.textContent='Simpan rekod'}
+}
+function addCar(e){
+ const v=values(e),name=v.nama.trim();
+ if(!name)return toast('Isi nama kenderaan');
+ if(view().cars.some(c=>c.toLowerCase()===name.toLowerCase()))return toast('Kenderaan sudah ada');
+ push({t:'car',row:[name,v.brand,v.tahun,v.status,v.owner]})
 }
 function putItem(e){const v=values(e);v.qty=+v.qty;v.min=+v.min;const item=edit==='new'?uid():edit;edit=null;push({t:'put',item,v})}
 function delItem(){const b=$('del');if(b.textContent!=='Sahkan padam')return b.textContent='Sahkan padam';const item=edit;edit=null;push({t:'del',item})}
